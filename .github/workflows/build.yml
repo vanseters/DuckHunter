@@ -1,0 +1,98 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos-arm64:
+    runs-on: macos-latest        # Apple Silicon runner
+    steps:
+      - uses: actions/checkout@v5
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+      - name: Build
+        run: cmake --build build --config Release -j 4
+      - name: Package (disk image)
+        run: |
+          codesign --force --deep -s - build/DuckHunter.app   # ad-hoc signature (required on Apple Silicon)
+          mkdir -p dmg
+          cp -R build/DuckHunter.app "dmg/Duck Hunter.app"
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "Browning Duck Hunter" -srcfolder dmg -ov -format UDZO build/DuckHunter-Mac.dmg
+      - uses: actions/upload-artifact@v6
+        with:
+          name: DuckHunter-Mac
+          path: build/DuckHunter-Mac.dmg
+
+  windows-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Configure
+        run: cmake -S . -B build -A x64
+      - name: Build
+        run: cmake --build build --config Release -j 4
+      - name: Package
+        shell: pwsh
+        run: Copy-Item build/Release/DuckHunter.exe build/DuckHunter-Windows.exe
+      - uses: actions/upload-artifact@v6
+        with:
+          name: DuckHunter-Windows
+          path: build/DuckHunter-Windows.exe
+
+  linux-x64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y libgl-dev libasound2-dev libpulse-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libwayland-dev libxkbcommon-dev
+      - name: Build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j 4
+      - uses: actions/upload-artifact@v6
+        with:
+          name: DuckHunter-Linux-x64
+          path: build/DuckHunter
+
+  # Every change to main replaces the "latest build" download page (the repo's Releases page)
+  release:
+    needs: [macos-arm64, windows-x64]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish download page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'NOTES'
+          ## How to install
+
+          **You need:** a Mac with Apple Silicon (M1 or newer, macOS 11+) or a 64-bit Windows 10/11 PC, and your original *Browning Duck Hunter* CD as a disc image: **DuckHunter.cue** with its **.bin**, or an **.iso**.
+
+          ### Mac
+          1. Download **DuckHunter-Mac.dmg** below and open it.
+          2. Drag **Duck Hunter** onto the **Applications** folder, then open it from Applications.
+          3. The first time, macOS says it can't verify the app. Click **Done**, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** (enter your Mac password if asked). You only need to do this once.
+
+          ### Windows
+          1. Download **DuckHunter-Windows.exe** below (if your browser warns about it, choose **Keep**). Put it anywhere you like, e.g. the Desktop. There is nothing to install.
+          2. Double-click it. If a blue "Windows protected your PC" box appears, click **More info → Run anyway**. You only need to do this once.
+
+          ### First launch (both)
+          Click **Choose CD image…** and select **DuckHunter.cue** (keep the .bin next to it) or your .iso. A progress bar fills while the game copies its files from the image (a few seconds), then the game starts. After that the disc image isn't needed any more.
+
+          **Updating:** download the new version and replace the old one. Your hunters, bucks and settings are kept.
+
+          The security warnings appear because these builds aren't signed with a paid Apple or Microsoft developer certificate. Controls, where your saved game lives, and troubleshooting: see the [README](https://github.com/vanseters/DuckHunter#readme).
+          NOTES
+          gh release delete latest --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create latest dist/DuckHunter-Mac.dmg dist/DuckHunter-Windows.exe \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Browning Duck Hunter (latest build)" --notes-file notes.md
