@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(DuckHunter VERSION 1.0.0 LANGUAGES C CXX)
+project(DuckHunter VERSION 1.0.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -47,6 +47,7 @@ else()
   add_executable(DuckHunter ${DH_SOURCES})
 endif()
 target_include_directories(DuckHunter PRIVATE src)
+target_compile_definitions(DuckHunter PRIVATE DH_VERSION="${PROJECT_VERSION}")
 
 # ------------------------------------------------------------------ dependencies
 include(FetchContent)

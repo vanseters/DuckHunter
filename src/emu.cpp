@@ -14,6 +14,10 @@ bool g_trace = false;
 Image g_image;
 
 static FILE* g_logFile = nullptr;
+void setLogFile(const std::string& path) {
+    FILE* f = fopen(path.c_str(), "w");
+    if (f) g_logFile = f;
+}
 void log(const char* fmt, ...) {
     char b[2048];
     va_list ap;

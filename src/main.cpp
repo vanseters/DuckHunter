@@ -80,6 +80,8 @@ int main(int argc, char** argv) {
         if (headless || !runWelcome(data)) { host::shutdown(); return 0; }
     }
     prepareDrives(data);
+    // A log in the data folder (replaced each launch), for diagnosing problems on other machines.
+    if (!getenv("DUCK_LOG")) emu::setLogFile(data + "/duckhunter.log");
     dos::g_vfs.drives['C'] = data + "/C";
     dos::g_vfs.curDrive = 'C';
     dos::g_vfs.curDir['C'] = "\\DUCKHUNT";
@@ -101,6 +103,18 @@ int main(int argc, char** argv) {
 
     std::string err;
     const std::string exe = "C:\\DUCKHUNT\\DUCKHUNT.EXE";
+    {
+        // identify the game build (FNV-1a over the whole file)
+        FILE* f = fopen(dos::g_vfs.toHost(exe).c_str(), "rb");
+        uint32_t h = 2166136261u;
+        long size = 0;
+        if (f) {
+            int ch;
+            while ((ch = fgetc(f)) != EOF) { h = (h ^ (uint32_t)ch) * 16777619u; size++; }
+            fclose(f);
+        }
+        emu::log("Browning Duck Hunter port %s; DUCKHUNT.EXE %ld bytes, FNV-1a %08x", DH_VERSION, size, h);
+    }
     if (!emu::loadPE(dos::g_vfs.toHost(exe), exe, err)) {
         host::errorBox("Browning Duck Hunter", "Could not load the game: " + err);
         host::shutdown();
@@ -111,12 +125,20 @@ int main(int argc, char** argv) {
     // that ends the main loop, after which the game saves OPTIONS.DAT (names and bucks) and exits. If the
     // game is busy in a hunt and doesn't get there within 3 seconds, its options-save routine is called
     // directly before quitting. (Addresses are for the 1998 DUCKHUNT.EXE, 633,344 bytes, checked on import.)
-    emu::g_onClose = [] { emu::mem->wd(0x483abc, 1); };
-    emu::g_onForcedQuit = [] {
-        if (emu::quitRequested()) return;
-        emu::log("window closed during play: saving options");
-        emu::cpu->call(0x40fd22, {});
-    };
+    // Only for that exact build: the code at both addresses is checked first.
+    static const uint8_t loopCheck[] = {0x83, 0x3d, 0xbc, 0x3a, 0x48, 0x00, 0x00};  // cmp dword [0x483abc], 0
+    static const uint8_t saveEntry[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x2c};        // push ebp; mov ebp,esp; sub esp,2Ch
+    bool knownBuild = memcmp(memory.ptr(0x403427), loopCheck, sizeof loopCheck) == 0 &&
+                      memcmp(memory.ptr(0x40fd22), saveEntry, sizeof saveEntry) == 0;
+    emu::log("exit/save hooks: %s", knownBuild ? "enabled" : "not this build, window close quits directly");
+    if (knownBuild) {
+        emu::g_onClose = [] { emu::mem->wd(0x483abc, 1); };
+        emu::g_onForcedQuit = [] {
+            if (emu::quitRequested()) return;
+            emu::log("window closed during play: saving options");
+            emu::cpu->call(0x40fd22, {});
+        };
+    }
     host::showCursor(false);
     static bool stats = getenv("DUCK_STATS") != nullptr;
     proc.periodic = [] {
@@ -142,7 +164,8 @@ int main(int argc, char** argv) {
         emu::log("FAULT: %s", proc.fault.c_str());
         dumpState(proc);
         host::showCursor(true);
-        host::errorBox("Browning Duck Hunter", "The game stopped unexpectedly.\n\n" + proc.fault);
+        host::errorBox("Browning Duck Hunter", "The game stopped unexpectedly.\n\n" + proc.fault +
+                                                   "\n\nDetails are in " + data + "/duckhunter.log");
         code = 1;
     }
     host::shutdown();

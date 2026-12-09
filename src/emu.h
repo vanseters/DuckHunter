@@ -29,6 +29,7 @@ extern cpu::Memory* mem;
 extern cpu::CPU* cpu;
 
 void log(const char* fmt, ...);
+void setLogFile(const std::string& path);
 extern bool g_trace;  // log every API call
 
 // ---------------------------------------------------------------- heap
