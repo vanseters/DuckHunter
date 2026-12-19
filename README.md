@@ -13,6 +13,9 @@ through DirectDraw, and from Windows 7 on, 256-colour palettes in fullscreen Dir
 scrambled. Here the port keeps the palette itself and converts every frame to full colour, so the colours
 are right on any screen.
 
+**Status:** complete and tested by playing on real machines: an Apple Silicon Mac (macOS) and Windows 10
+and 11 PCs.
+
 **You need your own CD.** Nothing from the game is included in this repository or in the downloads. On first
 launch the app asks for an image of your disc and copies the game files out of it.
 
