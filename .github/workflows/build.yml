@@ -2,10 +2,22 @@ name: build
 
 on:
   push:
+    branches: [main]
+    tags: ['v*']            # a version tag (v1.2.3) publishes a release
+    paths-ignore:           # documentation-only changes don't need new builds (not applied to tags)
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
   workflow_dispatch:
 
-# read-only by default; only the release job below may write (to publish the download page)
+# read-only by default; only the release job below may write (to publish a release)
 permissions:
   contents: read
 
@@ -59,44 +71,28 @@ jobs:
           name: DuckHunter-Linux-x64
           path: build/DuckHunter
 
-  # Every change to main replaces the "latest build" download page (the repo's Releases page)
+  # Pushing a tag vX.Y.Z publishes release vX.Y.Z (GitHub's "latest" release), with that version's section of
+  # CHANGELOG.md and the install instructions from .github/release-install.md.
   release:
     needs: [macos-arm64, windows-x64]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v7
         with:
           path: dist
           merge-multiple: true
-      - name: Publish download page
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cat > notes.md <<'NOTES'
-          ## How to install
-
-          **You need:** a Mac with Apple Silicon (M1 or newer, macOS 11+) or a 64-bit Windows 10/11 PC, and your original *Browning Duck Hunter* CD as a disc image: **DuckHunter.cue** with its **.bin**, or an **.iso**.
-
-          ### Mac
-          1. Download **DuckHunter-Mac.dmg** below and open it.
-          2. Drag **Duck Hunter** onto the **Applications** folder, then open it from Applications.
-          3. The first time, macOS says it can't verify the app. Click **Done**, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** (enter your Mac password if asked). You only need to do this once.
-
-          ### Windows
-          1. Download **DuckHunter-Windows.exe** below (if your browser warns about it, choose **Keep**). Put it anywhere you like, e.g. the Desktop. There is nothing to install.
-          2. Double-click it. If a blue "Windows protected your PC" box appears, click **More info → Run anyway**. You only need to do this once.
-
-          ### First launch (both)
-          Click **Choose CD image…** and select **DuckHunter.cue** (keep the .bin next to it) or your .iso. A progress bar fills while the game copies its files from the image (a few seconds), then the game starts. After that the disc image isn't needed any more.
-
-          **Updating:** download the new version and replace the old one. Your hunters, bucks and settings are kept.
-
-          The security warnings appear because these builds aren't signed with a paid Apple or Microsoft developer certificate. Controls, where your saved game lives, and troubleshooting: see the [README](https://github.com/vanseters/DuckHunter#readme).
-          NOTES
-          gh release delete latest --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
-          gh release create latest dist/DuckHunter-Mac.dmg dist/DuckHunter-Windows.exe \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Browning Duck Hunter (latest build)" --notes-file notes.md
+          VERSION="${GITHUB_REF_NAME#v}"
+          grep -q "project(DuckHunter VERSION $VERSION " CMakeLists.txt || { echo "Tag $GITHUB_REF_NAME doesn't match the version in CMakeLists.txt"; exit 1; }
+          awk -v v="$VERSION" '/^## /{p = ($2 == v); next} p' CHANGELOG.md > changes.md
+          [ -s changes.md ] || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
+          { echo "## What's new in $VERSION"; cat changes.md; echo; cat .github/release-install.md; } > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/DuckHunter-Mac.dmg dist/DuckHunter-Windows.exe \
+            --repo "$GITHUB_REPOSITORY" --title "Browning Duck Hunter $VERSION" --notes-file notes.md --latest

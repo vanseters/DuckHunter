@@ -1,0 +1,53 @@
+name: Problem report
+description: Something doesn't work or looks/sounds different from the original game
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please **don't attach game files, disc images or `OPTIONS.DAT`**. They're copyrighted
+        (or personal), and the log below is usually all that's needed.
+
+        The log is `duckhunter.log` in the data folder:
+        - Mac: `~/Library/Application Support/Oquirrh/Browning Duck Hunter/`
+        - Windows: `%APPDATA%\Oquirrh\Browning Duck Hunter\`
+  - type: dropdown
+    id: os
+    attributes:
+      label: Computer
+      options:
+        - Mac (Apple Silicon)
+        - Windows 11
+        - Windows 10
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Port version
+      description: The first line of duckhunter.log, e.g. "Browning Duck Hunter port 1.0.3; DUCKHUNT.EXE 633344 bytes, FNV-1a 6ed77761"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Which screen were you on, and what did you click? An error message or a screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: duckhunter.log
+      description: Paste the whole file. It's replaced every launch, so copy it before starting the game again.
+      render: text
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Checks
+      options:
+        - label: I'm using an image of my own original CD.
+          required: true
+        - label: I haven't attached any game files or disc images.
+          required: true

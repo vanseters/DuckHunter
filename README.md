@@ -13,15 +13,21 @@ through DirectDraw, and from Windows 7 on, 256-colour palettes in fullscreen Dir
 scrambled. Here the port keeps the palette itself and converts every frame to full colour, so the colours
 are right on any screen.
 
+![The hunting map of Browning Duck Hunter, running in the port on a Mac](docs/screenshot.jpg)
+
+*The hunting map, running on a Mac. Game artwork © 1998 Oquirrh Productions.*
+
 **Status:** complete and tested by playing on real machines: an Apple Silicon Mac (macOS) and Windows 10
 and 11 PCs.
 
-**You need your own CD.** Nothing from the game is included in this repository or in the downloads. On first
-launch the app asks for an image of your disc and copies the game files out of it.
+**You need your own CD.** Apart from the screenshot above, nothing from the game is included in this
+repository or in the downloads. On first launch the app asks for an image of your disc and copies the game
+files out of it.
 
 ## Download and install
 
-Get the latest build from the [Releases page](https://github.com/vanseters/DuckHunter/releases/latest):
+Get the latest version from the [Releases page](https://github.com/vanseters/DuckHunter/releases/latest).
+Each release lists what changed; the whole history is in [CHANGELOG.md](CHANGELOG.md).
 
 * **Mac** (Apple Silicon, macOS 11 or later): `DuckHunter-Mac.dmg`. Open it, drag **Duck Hunter** into
   Applications. The first time, macOS can't verify the app: click **Done**, then **System Settings →
@@ -83,6 +89,12 @@ diagnostic log, started fresh at each launch. To re-import the CD, quit and dele
   drivers. Those don't exist here, so it takes its DirectDraw path, just as it would on a typical Windows 95
   PC.
 
+## Reporting a problem
+
+Please [open an issue](https://github.com/vanseters/DuckHunter/issues/new/choose). The form asks for
+`duckhunter.log` from the data folder (see above), which records the port's version, which copy of the game
+was loaded and anything the port didn't handle. Please don't attach game files or disc images.
+
 ## Building from source
 
 You need CMake 3.20+ and a C++17 compiler (Xcode command line tools on the Mac, a recent Visual Studio on
@@ -100,6 +112,10 @@ For testing and bug-hunting there are a few environment variables: `DUCK_DATA` (
 `DUCK_HEADLESS=1` (no window or sound), `DUCK_SCRIPT` (scripted mouse and keyboard input plus screenshots; the
 commands are listed at the top of `src/main.cpp`), `DUCK_LOG` and `DUCK_TRACE=1` (log every Windows call the
 game makes). `DuckHunter --import <image>` imports a disc image from the command line.
+
+**Releasing:** every push to `main` is built by CI as a check. To publish a version, raise the version in
+`CMakeLists.txt`, add its section to `CHANGELOG.md`, push, then push a tag such as `v1.0.4`. CI builds the Mac
+and Windows downloads and publishes them as that release.
 
 ## How it works
 
@@ -121,7 +137,8 @@ The interpreter and file system started life in the [Yukon Trail port](https://g
 
 This is an unofficial fan project, not affiliated with Oquirrh Productions or Browning. *The Browning Duck
 Hunter* is © 1998 Oquirrh Productions; Browning is a trademark of its owner. The game's program, art and
-sound come only from the user's own CD.
+sound come only from the user's own CD; the one exception is the screenshot in `docs/`, shown to illustrate
+the port.
 
 The port's source code is licensed under the GNU General Public License v3.0 (see `LICENSE`). SDL2 is used
 under the zlib license and FreeType under the FreeType License. The fonts in `fonts/` are renamed subsets of
