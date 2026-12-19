@@ -71,11 +71,9 @@ void markDirty() { g_desk.dirty = true; }
 // --------------------------------------------------------------------------------- presentation
 static std::vector<uint32_t> g_rgb;
 
-uint32_t g_presentCount = 0;
 static void present(bool force) {
     uint64_t now = nowMs();
     if (!force && now - g_lastPresent < 15) return;
-    g_presentCount++;
     g_lastPresent = now;
     g_desk.dirty = false;
     int w = g_desk.width, h = g_desk.height;
@@ -179,7 +177,7 @@ static uint32_t blit(DDSurface* d, Rect dr, DDSurface* s, Rect sr, bool srcKey, 
             }
         }
     }
-    if (d->primary || (d->front && d->front->primary && false)) markDirty();
+    if (d->primary) markDirty();
     return DD_OK;
 }
 

@@ -94,8 +94,4 @@ bool quitRequested();
 void requestQuit(int code);
 int exitCode();
 
-// GDI / display hooks used by DirectDraw and USER
-void presentFrame(const uint8_t* pixels, int pitch, int w, int h, const uint32_t* palette);  // 8-bit frame
-void presentFrameRGB(const uint32_t* argb, int w, int h);
-
 }  // namespace emu

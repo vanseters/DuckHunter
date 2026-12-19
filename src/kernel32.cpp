@@ -17,9 +17,6 @@ struct FileObj : Object {
     int stdNo = -1;
 };
 struct FindObj : Object {};
-struct ModuleObj : Object {
-    std::string name;  // lowercase dll name
-};
 
 static std::map<uint32_t, std::string> g_modules;  // module handle -> dll name (lowercase)
 static uint32_t g_stdHandles[3];

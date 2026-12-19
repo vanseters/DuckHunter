@@ -85,7 +85,7 @@ diagnostic log, started fresh at each launch. To re-import the CD, quit and dele
 
 ## Building from source
 
-You need CMake 3.20+ and a C++17 compiler (Xcode command line tools on the Mac, Visual Studio 2022 on
+You need CMake 3.20+ and a C++17 compiler (Xcode command line tools on the Mac, a recent Visual Studio on
 Windows). SDL2 and FreeType are downloaded and built automatically.
 
 ```sh
@@ -93,12 +93,13 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ```
 
-On Linux the same build works too; it's used for automated testing. To use system SDL2/FreeType instead of
+The same build works on Linux; CI builds it there too, as a check. To use system SDL2/FreeType instead of
 downloading them, add `-DDH_FETCH_DEPS=OFF`.
 
-Environment variables for testing: `DUCK_DATA` (data folder), `DUCK_HEADLESS=1` (no window or sound),
-`DUCK_SCRIPT` (scripted input and screenshots; see `src/main.cpp`), `DUCK_LOG`, `DUCK_TRACE=1` (log every
-API call), `DUCK_STATS=1` (speed and frame rate), `DUCK_SPEED` (clock multiplier).
+For testing and bug-hunting there are a few environment variables: `DUCK_DATA` (use another data folder),
+`DUCK_HEADLESS=1` (no window or sound), `DUCK_SCRIPT` (scripted mouse and keyboard input plus screenshots; the
+commands are listed at the top of `src/main.cpp`), `DUCK_LOG` and `DUCK_TRACE=1` (log every Windows call the
+game makes). `DuckHunter --import <image>` imports a disc image from the command line.
 
 ## How it works
 
@@ -110,6 +111,7 @@ src/
   ddraw.cpp     DirectDraw 5 + palette → true colour      windirect.cpp SciTech WinDirect 6.2 and PM/Pro
   mss.cpp       Miles Sound System sample API + mixer     host_sdl.cpp window, scaling, input, audio
   importer.cpp  reads the CD image (ISO 9660, .cue/.bin)  welcome.cpp  first-run screen
+  gameicon.cpp  the game's icon, read from DUCKHUNT.EXE   platform*    file dialog, macOS Finder icon
 docs/REVERSE_ENGINEERING.md   what the game needs from Windows, and why
 ```
 

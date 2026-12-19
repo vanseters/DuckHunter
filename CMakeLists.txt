@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(DuckHunter VERSION 1.0.2 LANGUAGES C CXX)
+project(DuckHunter VERSION 1.0.3 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -27,15 +27,16 @@ list(APPEND DH_SOURCES ${CMAKE_CURRENT_BINARY_DIR}/fonts_data.cpp)
 
 if(WIN32)
   if(MSVC)
-    set(DH_MANIFEST res/duckhunter.manifest)
+    set(DH_MANIFEST ${CMAKE_CURRENT_SOURCE_DIR}/res/duckhunter.manifest)
   endif()
-  add_executable(DuckHunter WIN32 ${DH_SOURCES} res/duckhunter.rc ${DH_MANIFEST})
+  configure_file(res/duckhunter.rc.in ${CMAKE_CURRENT_BINARY_DIR}/duckhunter.rc @ONLY)
+  add_executable(DuckHunter WIN32 ${DH_SOURCES} ${CMAKE_CURRENT_BINARY_DIR}/duckhunter.rc ${DH_MANIFEST})
   target_link_libraries(DuckHunter PRIVATE comdlg32)
 elseif(APPLE)
   # Objective-C++ file picker compiled in C++ mode with -x objective-c++ (enable_language(OBJCXX) would
   # leak C++ flags onto SDL's Objective-C sources).
-  set_source_files_properties(src/filepicker_mac.mm PROPERTIES LANGUAGE CXX COMPILE_OPTIONS "-xobjective-c++")
-  add_executable(DuckHunter MACOSX_BUNDLE ${DH_SOURCES} src/filepicker_mac.mm)
+  set_source_files_properties(src/platform_mac.mm PROPERTIES LANGUAGE CXX COMPILE_OPTIONS "-xobjective-c++")
+  add_executable(DuckHunter MACOSX_BUNDLE ${DH_SOURCES} src/platform_mac.mm)
   target_link_libraries(DuckHunter PRIVATE "-framework AppKit")
   set_target_properties(DuckHunter PROPERTIES
     OUTPUT_NAME "DuckHunter"

@@ -30,7 +30,6 @@ static int g_cursorCount = 0;
 static uint32_t g_focus = 0, g_active = 0;
 static bool g_quit = false;
 static int g_exitCode = 0;
-static uint32_t g_lastInputMs = 0;
 
 Window* window(uint32_t hwnd) {
     auto it = g_windows.find(hwnd);
@@ -208,7 +207,6 @@ void hostEvent(const host::Event& e) {
             if (g_asyncKeys[0x10] & 0x80) mk |= 4;
             if (g_asyncKeys[0x11] & 0x80) mk |= 8;
             if (hwnd) postMessage(hwnd, msg, mk, mkParams(0, e.x, e.y));
-            g_lastInputMs = (uint32_t)nowMs();
             break;
         }
         case host::Event::KeyDown:
@@ -222,7 +220,6 @@ void hostEvent(const host::Event& e) {
             uint32_t lp = 1 | ((sc & 0xff) << 16) | ((sc & 0x100) << 16) | ((e.alt ? 1u : 0u) << 29) |
                           ((e.repeat || !down ? 1u : 0u) << 30) | ((down ? 0u : 1u) << 31);
             if (hwnd) postMessage(hwnd, msg, vk, lp);
-            g_lastInputMs = (uint32_t)nowMs();
             break;
         }
         case host::Event::Text:

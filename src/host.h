@@ -22,7 +22,6 @@ void shutdown();
 bool poll(Event& ev);
 void wait(int ms);
 uint64_t ticks();
-bool isHeadless();
 
 // Shows a w*h 0xAARRGGBB frame, scaled to the window with the aspect ratio kept.
 void present(const uint32_t* argb, int w, int h);

@@ -1,4 +1,5 @@
-// Native "open file" dialog used on first run (Windows and Linux; macOS lives in filepicker_mac.mm).
+// Platform bits outside SDL: the "open file" dialog for the first run (Windows and Linux; macOS is in
+// platform_mac.mm) and the app icon, which only macOS can change.
 #include <string>
 
 #include "host.h"
@@ -49,6 +50,6 @@ std::string pickFile(const std::string& title) {
 
 #ifndef __APPLE__
 namespace host {
-bool setAppFileIcon(const uint32_t*, int, int) { return false; }  // macOS only (see filepicker_mac.mm)
+bool setAppFileIcon(const uint32_t*, int, int) { return false; }  // macOS only (see platform_mac.mm)
 }  // namespace host
 #endif

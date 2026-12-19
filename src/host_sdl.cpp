@@ -25,56 +25,17 @@ static int g_gameW = 640, g_gameH = 480;
 static SDL_Rect g_view{0, 0, 640, 480};  // where the game is drawn, in window coordinates
 static bool g_cursorVisible = true;
 static std::vector<uint32_t> g_last;     // last presented frame (screenshots)
-static int g_scriptMX = -1000, g_scriptMY = -1000;
-static int g_huntShots = 0;              // "hunt" script command: shoot at the next big moving target
-static std::vector<uint32_t> g_huntPrev;
-static std::deque<Event> g_pending;
-
-// Testing aid: finds a large moving thing (a near duck) between two frames and clicks its centre.
-static void huntStep(const uint32_t* f, int w, int h) {
-    if (g_huntShots <= 0) return;
-    if (g_huntPrev.size() != (size_t)w * h) { g_huntPrev.assign(f, f + (size_t)w * h); return; }
-    int best = 0, bx = 0, by = 0;
-    for (int cy = 0; cy < 300; cy += 16)
-        for (int cx = 0; cx < w - 32; cx += 16) {
-            if (std::abs(cx + 16 - g_scriptMX) < 40 && std::abs(cy + 16 - g_scriptMY) < 40) continue;
-            int n = 0, sx = 0, sy = 0;
-            for (int y = cy; y < cy + 32 && y < h; y++)
-                for (int x = cx; x < cx + 32; x++) {
-                    size_t i = (size_t)y * w + x;
-                    uint32_t a = f[i], b = g_huntPrev[i];
-                    int d = std::abs((int)((a >> 16) & 255) - (int)((b >> 16) & 255)) + std::abs((int)((a >> 8) & 255) - (int)((b >> 8) & 255)) +
-                            std::abs((int)(a & 255) - (int)(b & 255));
-                    if (d > 90) { n++; sx += x; sy += y; }  // ignore the slow palette fades of dawn and dusk
-                }
-            if (n > best) { best = n; bx = sx / std::max(1, n); by = sy / std::max(1, n); }
-        }
-    g_huntPrev.assign(f, f + (size_t)w * h);
-    if (best < 90) return;
-    fprintf(stderr, "[script] hunt: firing at %d,%d (%d changed pixels)\n", bx, by, best);
-    Event e;
-    e.button = 1;
-    e.x = g_scriptMX = bx;
-    e.y = g_scriptMY = by;
-    e.type = Event::MouseMove; g_pending.push_back(e);
-    e.type = Event::MouseDown; g_pending.push_back(e);
-    e.type = Event::MouseUp; g_pending.push_back(e);
-    g_huntShots--;
-}
 static int g_lastW = 0, g_lastH = 0;
+static std::deque<Event> g_pending;
 static auto g_t0 = std::chrono::steady_clock::now();
-static double g_speed = 1.0;
-
-bool isHeadless() { return g_headless; }
 
 uint64_t ticks() {
     auto us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - g_t0).count();
-    return (uint64_t)(g_speed * (double)us / 1000.0);
+    return (uint64_t)us / 1000;
 }
 
 bool init(const std::string& title, bool headless) {
     g_headless = headless;
-    if (const char* s = getenv("DUCK_SPEED")) g_speed = std::max(0.1, atof(s));
     if (headless) return SDL_Init(0) == 0;
     SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
 #ifdef SDL_HINT_WINDOWS_DPI_AWARENESS
@@ -200,7 +161,7 @@ void loadScript(const std::string& path) {
         Cmd c;
         ss >> c.op;
         std::string a;
-        if (c.op == "text" || c.op == "type") { std::getline(ss, a); if (!a.empty() && a[0] == ' ') a = a.substr(1); c.args.push_back(a); }
+        if (c.op == "type") { std::getline(ss, a); if (!a.empty() && a[0] == ' ') a = a.substr(1); c.args.push_back(a); }
         else while (ss >> a) c.args.push_back(a);
         g_script.push_back(c);
     }
@@ -222,10 +183,10 @@ static void runScript() {
         auto num = [&](size_t i) { return i < c.args.size() ? atoi(c.args[i].c_str()) : 0; };
         Event e;
         if (c.op == "wait") g_scriptAt = ticks() + (uint64_t)num(0);
-        else if (c.op == "move") { e.type = Event::MouseMove; e.x = g_scriptMX = num(0); e.y = g_scriptMY = num(1); g_pending.push_back(e); }
+        else if (c.op == "move") { e.type = Event::MouseMove; e.x = num(0); e.y = num(1); g_pending.push_back(e); }
         else if (c.op == "down" || c.op == "up" || c.op == "click") {
             bool right = c.args.size() > 2 && c.args[2] == "right";
-            e.x = g_scriptMX = num(0); e.y = g_scriptMY = num(1); e.button = right ? 2 : 1;
+            e.x = num(0); e.y = num(1); e.button = right ? 2 : 1;
             e.type = Event::MouseMove; g_pending.push_back(e);
             if (c.op != "up") { e.type = Event::MouseDown; g_pending.push_back(e); }
             if (c.op == "click") { g_script.push_front({"up", c.args}); g_scriptAt = ticks() + 80; return; }
@@ -246,14 +207,8 @@ static void runScript() {
                 k.type = Event::KeyUp; g_pending.push_back(k);
                 if (up) { k.type = Event::KeyUp; k.vk = 0x10; g_pending.push_back(k); }
             }
-        } else if (c.op == "text") {
-            e.type = Event::Text; e.text = c.args.empty() ? "" : c.args[0]; g_pending.push_back(e);
-        } else if (c.op == "hunt") {
-            g_huntShots = num(0);
-            g_huntPrev.clear();
         } else if (c.op == "shot") saveScreenshot(c.args.empty() ? "shot.bmp" : c.args[0]);
         else if (c.op == "quit") { e.type = Event::Quit; g_pending.push_back(e); }
-        else if (c.op == "log") fprintf(stderr, "[script] %s\n", c.args.empty() ? "" : c.args[0].c_str());
     }
 }
 
@@ -326,7 +281,6 @@ void wait(int ms) {
 }
 
 void present(const uint32_t* argb, int w, int h) {
-    huntStep(argb, w, h);
     g_last.assign(argb, argb + (size_t)w * h);
     g_lastW = w;
     g_lastH = h;
@@ -452,15 +406,12 @@ bool audioStart(int rate, MixFn mix) {
         g_fakeRun = true;
         g_fake = std::thread([rate] {
             std::vector<int16_t> buf((size_t)rate / 50 * 2);
-            FILE* dump = getenv("DUCK_WAVDUMP") ? fopen(getenv("DUCK_WAVDUMP"), "wb") : nullptr;  // raw s16 stereo
             while (g_fakeRun) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(20));
-                int frames = (int)(rate / 50 * g_speed);
+                int frames = rate / 50;
                 if ((int)buf.size() < frames * 2) buf.resize((size_t)frames * 2);
                 g_mix(buf.data(), frames);
-                if (dump) fwrite(buf.data(), 4, (size_t)frames, dump);
             }
-            if (dump) fclose(dump);
         });
         return true;
     }

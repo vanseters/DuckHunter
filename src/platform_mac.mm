@@ -1,4 +1,4 @@
-// macOS "open file" dialog for the first-run import.
+// macOS: the "open file" dialog for the first-run import, and the .app's Finder icon.
 #import <Cocoa/Cocoa.h>
 
 #include <string>

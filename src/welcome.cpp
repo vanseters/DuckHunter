@@ -186,13 +186,3 @@ bool runWelcome(const std::string& dataDir) {
         host::wait(30);
     }
 }
-
-// Renders the welcome screen to a BMP (for documentation and testing).
-void welcomeShot(const std::string& path, const std::string& status) {
-    if (!g_ft) FT_Init_FreeType(&g_ft);
-    if (!g_reg) FT_New_Memory_Face(g_ft, fonts::font_YTSans_Regular, (FT_Long)fonts::font_YTSans_Regular_len, 0, &g_reg);
-    if (!g_bold) FT_New_Memory_Face(g_ft, fonts::font_YTSans_Bold, (FT_Long)fonts::font_YTSans_Bold_len, 0, &g_bold);
-    draw(status, 0.4f, false, {220, 250, 200, 40}, false);
-    host::present(g_px.data(), W, H);
-    host::saveScreenshot(path);
-}

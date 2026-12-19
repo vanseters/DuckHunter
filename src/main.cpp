@@ -5,11 +5,8 @@
 //   DUCK_DATA=<dir>      use this data folder instead of the per-user one
 //   DUCK_HEADLESS=1      no window or sound device
 //   DUCK_SCRIPT=<file>   scripted input: wait <ms> | move x y | click x y [right] | down/up x y |
-//                        key <name|vk> | type <text> | shot <file.bmp> | hunt <n> | log <msg> | quit
-//                        ("hunt n" fires at the next n large moving targets, for automated play testing)
-//   DUCK_WAVDUMP=<file>  headless: write the mixed sound output (raw 44.1 kHz s16 stereo)
-//   DUCK_LOG=<file>      log file (default stderr); DUCK_TRACE=1 logs every API call
-//   DUCK_SPEED=<x>       clock multiplier for headless runs
+//                        key <name|vk> | type <text> | shot <file.bmp> | quit
+//   DUCK_LOG=<file>      log here instead of duckhunter.log in the data folder; DUCK_TRACE=1 logs every API call
 #include <SDL.h>
 
 #include <cstdio>
@@ -29,7 +26,6 @@ namespace fs = std::filesystem;
 namespace emu {
 void setupProcess(const std::string& cmdLine);
 void pumpHost();
-extern uint32_t g_presentCount;
 }
 
 static std::string dataDirectory() {
@@ -70,12 +66,6 @@ int main(int argc, char** argv) {
         fprintf(stderr, "\n%s\n", ok ? "imported" : err.c_str());
         host::shutdown();
         return ok ? 0 : 1;
-    }
-    if (argc >= 3 && std::string(argv[1]) == "--welcome-shot") {  // documentation/testing
-        void welcomeShot(const std::string& path, const std::string& status);
-        welcomeShot(argv[2], argc >= 4 ? argv[3] : "");
-        host::shutdown();
-        return 0;
     }
     if (!cdImported(data)) {
         if (headless || !runWelcome(data)) { host::shutdown(); return 0; }
@@ -158,23 +148,7 @@ int main(int argc, char** argv) {
         };
     }
     host::showCursor(false);
-    static bool stats = getenv("DUCK_STATS") != nullptr;
-    proc.periodic = [] {
-        emu::pumpHost();
-        if (stats) {
-            static uint64_t lastT = 0, lastI = 0;
-            uint64_t t = host::ticks();
-            if (t - lastT >= 5000) {
-                static uint32_t lastP = 0;
-                uint32_t p = emu::g_presentCount;
-                emu::log("stats: %.1f M instructions/s, %.1f frames/s", (double)(emu::cpu->icount - lastI) / (double)(t - lastT) / 1000.0,
-                         (double)(p - lastP) * 1000.0 / (double)(t - lastT));
-                lastP = p;
-                lastT = t;
-                lastI = emu::cpu->icount;
-            }
-        }
-    };
+    proc.periodic = [] { emu::pumpHost(); };
     proc.run();
 
     int code = emu::exitCode();

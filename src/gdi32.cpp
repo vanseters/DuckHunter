@@ -180,8 +180,6 @@ void registerGdi32() {
         // foreground palette: entries map 1:1 into the non-static part of the hardware palette
         for (int i = 0; i < p->count; i++) {
             uint32_t e = p->entries[i];
-            bool nocollapse = (e >> 24) & 4;
-            (void)nocollapse;
             if (i >= 10 && i < 246) g_desk.palette[i] = ((e & 0xff) << 16) | (e & 0xff00) | ((e >> 16) & 0xff);
         }
         markDirty();
