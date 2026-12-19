@@ -46,3 +46,9 @@ std::string pickFile(const std::string& title) {
 }
 }  // namespace host
 #endif
+
+#ifndef __APPLE__
+namespace host {
+bool setAppFileIcon(const uint32_t*, int, int) { return false; }  // macOS only (see filepicker_mac.mm)
+}  // namespace host
+#endif

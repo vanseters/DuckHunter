@@ -24,4 +24,40 @@ std::string pickFile(const std::string& title) {
         return std::string([[url path] UTF8String]);
     }
 }
+
+// Gives the .app the game's icon in Finder (like pasting an icon in Get Info). Done once per app copy:
+// Finder keeps the custom icon in an "Icon\r" file inside the bundle.
+bool setAppFileIcon(const uint32_t* argb, int w, int h) {
+    @autoreleasepool {
+        NSString* bundle = [[NSBundle mainBundle] bundlePath];
+        if (![bundle hasSuffix:@".app"]) return false;
+        if ([[NSFileManager defaultManager] fileExistsAtPath:[bundle stringByAppendingPathComponent:@"Icon\r"]]) return true;
+        NSBitmapImageRep* rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL
+                                                                        pixelsWide:w
+                                                                        pixelsHigh:h
+                                                                     bitsPerSample:8
+                                                                   samplesPerPixel:4
+                                                                          hasAlpha:YES
+                                                                          isPlanar:NO
+                                                                    colorSpaceName:NSDeviceRGBColorSpace
+                                                                      bitmapFormat:NSBitmapFormatAlphaNonpremultiplied
+                                                                       bytesPerRow:w * 4
+                                                                      bitsPerPixel:32];
+        if (!rep) return false;
+        unsigned char* p = [rep bitmapData];
+        for (int i = 0; i < w * h; i++) {
+            uint32_t c = argb[i];
+            p[4 * i] = (unsigned char)(c >> 16);
+            p[4 * i + 1] = (unsigned char)(c >> 8);
+            p[4 * i + 2] = (unsigned char)c;
+            p[4 * i + 3] = (unsigned char)(c >> 24);
+        }
+        NSImage* img = [[NSImage alloc] initWithSize:NSMakeSize(w, h)];
+        [img addRepresentation:rep];
+        BOOL ok = [[NSWorkspace sharedWorkspace] setIcon:img forFile:bundle options:0];
+        [img release];
+        [rep release];
+        return ok == YES;
+    }
+}
 }  // namespace host

@@ -43,5 +43,7 @@ void errorBox(const std::string& title, const std::string& msg);
 uint32_t messageBox(const std::string& title, const std::string& text, uint32_t type);
 // native file picker for the CD image; returns empty if cancelled
 std::string pickFile(const std::string& title);
+// macOS: give the .app bundle this icon in Finder (once per app copy). False elsewhere.
+bool setAppFileIcon(const uint32_t* argb, int w, int h);
 
 }  // namespace host

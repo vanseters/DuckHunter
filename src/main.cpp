@@ -18,6 +18,7 @@
 
 #include "cpu.h"
 #include "emu.h"
+#include "gameicon.h"
 #include "host.h"
 #include "importer.h"
 #include "user.h"
@@ -80,6 +81,23 @@ int main(int argc, char** argv) {
         if (headless || !runWelcome(data)) { host::shutdown(); return 0; }
     }
     prepareDrives(data);
+    {
+        // The game's own icon, from the DUCKHUNT.EXE copied off the user's CD: window, Dock and taskbar,
+        // and on the Mac also the .app in Finder. Nothing of the game is shipped in the download.
+        Icon icon;
+        if (extractGameIcon(data + "/C/DUCKHUNT/DUCKHUNT.EXE", icon)) {
+#ifdef __APPLE__
+            Icon dock = scaleIcon(icon, 8);  // the Dock shows it large
+#else
+            Icon dock = scaleIcon(icon, 2);  // Windows picks 16/32/48 px from this
+#endif
+            host::setIcon(dock.argb.data(), dock.w, dock.h);
+            if (!headless) {
+                Icon finder = scaleIcon(icon, 16);
+                host::setAppFileIcon(finder.argb.data(), finder.w, finder.h);
+            }
+        }
+    }
     // A log in the data folder (replaced each launch), for diagnosing problems on other machines.
     if (!getenv("DUCK_LOG")) emu::setLogFile(data + "/duckhunter.log");
     dos::g_vfs.drives['C'] = data + "/C";

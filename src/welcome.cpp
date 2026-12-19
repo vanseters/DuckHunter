@@ -138,32 +138,6 @@ void draw(const std::string& status, float progress, bool busy, Box button, bool
     centered(g_reg, 13, 466, "Browning Duck Hunter \xa9 1998 Oquirrh Productions. Uses the files from your own CD.", DIM);
 }
 
-std::vector<std::string> candidateImages() {
-    std::vector<std::string> dirs;
-    if (char* b = SDL_GetBasePath()) {
-        dirs.push_back(b);
-        fs::path p(b);
-        for (int i = 0; i < 3 && p.has_parent_path(); i++) { p = p.parent_path(); dirs.push_back(p.string()); }  // next to the .app
-        SDL_free(b);
-    }
-    const char* home = getenv("HOME");
-#ifdef _WIN32
-    if (!home) home = getenv("USERPROFILE");
-#endif
-    if (home) for (const char* sub : {"Downloads", "Desktop", "Documents"}) dirs.push_back(std::string(home) + "/" + sub);
-    std::vector<std::string> out;
-    for (auto& d : dirs) {
-        std::error_code ec;
-        for (auto& e : fs::directory_iterator(d, ec)) {
-            std::string l = e.path().filename().string();
-            for (auto& c : l) c = (char)tolower((unsigned char)c);
-            if (l.find("duck") == std::string::npos) continue;
-            if (l.size() > 4 && (l.substr(l.size() - 4) == ".iso" || l.substr(l.size() - 4) == ".cue")) out.push_back(e.path().string());
-        }
-    }
-    return out;
-}
-
 }  // namespace
 
 bool runWelcome(const std::string& dataDir) {
@@ -195,8 +169,6 @@ bool runWelcome(const std::string& dataDir) {
         if (!ok) status = err;
         return ok;
     };
-    for (auto& c : candidateImages())
-        if (doImport(c)) return true;
     for (;;) {
         host::Event ev;
         while (host::poll(ev)) {

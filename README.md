@@ -38,9 +38,11 @@ Click **Choose CD image…** and pick your disc image:
 * `DuckHunter.cue` (keep the matching `DuckHunter.bin` in the same folder), or
 * an `.iso` of the disc.
 
-You can also drag the file onto the window. If an image with "duck" in its name is in your Downloads,
-Desktop or Documents folder, or next to the app, it's found automatically. The game files (about 28 MB) are
-copied in a few seconds, and after that the disc image isn't needed any more; you can move or delete it.
+You can also drag the file onto the window. The game files (about 28 MB) are copied in a few seconds, and
+after that the disc image isn't needed any more; you can move or delete it.
+
+The app has no artwork of its own. Once the files are imported, it uses the game's icon from your disc for its
+window, the Dock and the taskbar. On the Mac it also gives **Duck Hunter.app** that icon in Finder.
 
 Only the **Browning Duck Hunter** files are imported. The disc's bonus demos (*Shooting Gallery Mayhem* and
 *The Hunting Game*) and its DirectX 5 installer aren't used.
