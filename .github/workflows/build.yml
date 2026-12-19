@@ -3,8 +3,7 @@ name: build
 on:
   push:
     branches: [main]
-    tags: ['v*']            # a version tag (v1.2.3) publishes a release
-    paths-ignore:           # documentation-only changes don't need new builds (not applied to tags)
+    paths-ignore:           # documentation-only changes don't need new builds
       - '**.md'
       - 'docs/**'
       - 'LICENSE'
@@ -71,28 +70,43 @@ jobs:
           name: DuckHunter-Linux-x64
           path: build/DuckHunter
 
-  # Pushing a tag vX.Y.Z publishes release vX.Y.Z (GitHub's "latest" release), with that version's section of
-  # CHANGELOG.md and the install instructions from .github/release-install.md.
+  # A push to main whose version (CMakeLists.txt) has no release yet publishes release vX.Y.Z, with that
+  # version's section of CHANGELOG.md and the install instructions from .github/release-install.md.
+  # It becomes GitHub's "latest" release. Pushes that don't change the version publish nothing.
   release:
     needs: [macos-arm64, windows-x64]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v5
+      - name: Check for a new version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n 's/^project(DuckHunter VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$VERSION is already released"; echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/download-artifact@v7
+        if: steps.version.outputs.new == 'true'
         with:
           path: dist
           merge-multiple: true
       - name: Publish release
+        if: steps.version.outputs.new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          grep -q "project(DuckHunter VERSION $VERSION " CMakeLists.txt || { echo "Tag $GITHUB_REF_NAME doesn't match the version in CMakeLists.txt"; exit 1; }
           awk -v v="$VERSION" '/^## /{p = ($2 == v); next} p' CHANGELOG.md > changes.md
           [ -s changes.md ] || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
           { echo "## What's new in $VERSION"; cat changes.md; echo; cat .github/release-install.md; } > notes.md
-          gh release create "$GITHUB_REF_NAME" dist/DuckHunter-Mac.dmg dist/DuckHunter-Windows.exe \
-            --repo "$GITHUB_REPOSITORY" --title "Browning Duck Hunter $VERSION" --notes-file notes.md --latest
+          gh release create "v$VERSION" dist/DuckHunter-Mac.dmg dist/DuckHunter-Windows.exe \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Browning Duck Hunter $VERSION" \
+            --notes-file notes.md --latest

@@ -113,9 +113,9 @@ For testing and bug-hunting there are a few environment variables: `DUCK_DATA` (
 commands are listed at the top of `src/main.cpp`), `DUCK_LOG` and `DUCK_TRACE=1` (log every Windows call the
 game makes). `DuckHunter --import <image>` imports a disc image from the command line.
 
-**Releasing:** every push to `main` is built by CI as a check. To publish a version, raise the version in
-`CMakeLists.txt`, add its section to `CHANGELOG.md`, push, then push a tag such as `v1.0.4`. CI builds the Mac
-and Windows downloads and publishes them as that release.
+**Releasing:** CI builds every push to `main`. To publish a version, raise the version in `CMakeLists.txt`
+and add its section to `CHANGELOG.md` in the same push. CI then builds the Mac and Windows downloads and
+publishes them as release `vX.Y.Z`. Pushes that don't change the version publish nothing.
 
 ## How it works
 
